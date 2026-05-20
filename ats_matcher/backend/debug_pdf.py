@@ -1,11 +1,4 @@
-# backend/debug_pdf.py
-# ─────────────────────────────────────────────────────────────────────────────
-# Shows exactly what the model sees for a real PDF resume, and scores it
-# against a few test job descriptions.
-#
-# Usage:
-#   python debug_pdf.py path/to/resume.pdf
-# ─────────────────────────────────────────────────────────────────────────────
+
 
 import sys
 import torch
