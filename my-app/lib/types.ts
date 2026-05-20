@@ -1,5 +1,5 @@
 import type { Session, User } from "@supabase/supabase-js"
-import { Database } from "@/lib/database.types"
+import { Database, Tables, TablesInsert, TablesUpdate } from "@/lib/database.types"
 export interface AuthProfile {
   id: string
   role?: string | null
@@ -41,3 +41,9 @@ export type JobUpdate = Database['public']['Tables']['jobs']['Update']
 export type Application      = Database['public']['Tables']['applications']['Row']
 export type ApplicationInsert = Database['public']['Tables']['applications']['Insert']
 export type ApplicationUpdate = Database['public']['Tables']['applications']['Update']
+export type Recording = Tables<'recordings'>
+export type RecordingInsert = TablesInsert<'recordings'>
+export type RecordingUpdate = TablesUpdate<'recordings'>
+export type Application = Tables<'applications'>
+export type ApplicationInsert = TablesInsert<'applications'>
+export type ApplicationUpdate = TablesUpdate<'applications'>

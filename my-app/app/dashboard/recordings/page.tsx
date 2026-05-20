@@ -1,9 +1,8 @@
 'use client'
 import { useState } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { App as AntApp, Modal, Upload, Progress } from 'antd'
+import { App as AntApp, Modal, Upload } from 'antd'
 import { getRecordings, insertRecording, updateRecording, deleteRecording } from '@/app/api/recordings'
-import { analyzeVideo } from '@/app/api/presence'
 import { uploadRecording, deleteRecordingFromStorage } from '@/lib/storage'
 import { useAuth } from '@/lib/auth'
 import Title from 'antd/es/typography/Title'
@@ -12,6 +11,8 @@ import Image from 'next/image'
 import draggerIcon from '@/app/assets/draggerIcon.jpg'
 import AttachedFilesTable from '@/app/component/tables/AttachedFilesTable'
 import RecordingDetailModal from '@/app/component/modal/Recordingdetailmodal'
+import { analyzeVideo } from '@/app/api/presence'
+
 
 const MAX_SIZE_MB = 150
 const PAGE_SIZE = 10
@@ -22,109 +23,85 @@ const RecordingsPage = () => {
     const queryClient = useQueryClient()
     const { message, modal } = AntApp.useApp()
 
-    const [pendingFile, setPendingFile]     = useState<File | null>(null)
-    const [confirmOpen, setConfirmOpen]     = useState(false)
-    const [editOpen, setEditOpen]           = useState(false)
-    const [editRecord, setEditRecord]       = useState<any>(null)
-    const [editFile, setEditFile]           = useState<File | null>(null)
-    const [uploading, setUploading]         = useState(false)
-    const [progress, setProgress]           = useState(0)
     const [page, setPage]                   = useState(1)
     const [search, setSearch]               = useState('')
     const [filter, setFilter]               = useState('all')
-    const [detailOpen, setDetailOpen]       = useState(false)
+    const [pendingFile, setPendingFile]     = useState<File | null>(null)
+    const [confirmOpen, setConfirmOpen]     = useState(false)
+    const [replaceRecord, setReplaceRecord] = useState<any>(null)
+    const [replaceFile, setReplaceFile]     = useState<File | null>(null)
+    const [replaceOpen, setReplaceOpen]     = useState(false)
     const [detailRecord, setDetailRecord]   = useState<any>(null)
+    const [detailOpen, setDetailOpen]       = useState(false)
 
     const { data: recordings = [], isLoading } = useQuery({
         queryKey: ['recordings', search, filter],
         queryFn: () => getRecordings(search, filter),
     })
 
-    const recordingsArray = recordings as any[]
-    const paginated = recordingsArray.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE)
+    const paginated = recordings.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE)
 
-    const analyzeMutation = useMutation({
-    mutationFn: analyzeVideo,
-    onError: (err: any) => {
-        console.error('Analyze mutation error:', err)
-        message.warning(`Presence analysis failed: ${err.message}`)
-    },
-})
+
+
+
+    const uploadAndStore = async (file: File) => {
+        if (!user) throw new Error('Not authenticated')
+        const url = await uploadRecording(file, user.id, session?.access_token ?? '')
+        if (!url) throw new Error('Upload failed')
+        const storagePath = `${user.id}/${url.split('/').pop()}`
+        return { storagePath }
+    }
+
+
 
     const uploadMutation = useMutation({
         mutationFn: async (file: File) => {
-            if (!user) throw new Error('Not authenticated')
-            setUploading(true)
-            setProgress(0)
-
-            const url = await uploadRecording(file, user.id, session?.access_token ?? '', setProgress)
-
-            if (!url) throw new Error('Upload failed')
-
-            const results = await analyzeMutation.mutateAsync(file).catch(() => null)
-
-            const storagePath = `${user.id}/${url.split('/').pop()}`
+            const { storagePath } = await uploadAndStore(file)
             await insertRecording({
-                user_id: user.id,
+                user_id: user!.id,
                 file_name: file.name,
                 file_size: file.size,
                 storage_path: storagePath,
-                uploaded_by: user.email ?? user.id,
-                results,
+                uploaded_by: user!.email ?? user!.id,
             })
         },
         onSuccess: () => {
             message.success('Recording uploaded.')
             queryClient.invalidateQueries({ queryKey: ['recordings'] })
-            setPendingFile(null)
             setConfirmOpen(false)
-            setUploading(false)
-            setProgress(0)
+            setPendingFile(null)
         },
-        onError: () => {
-            message.error('Upload failed.')
-            setUploading(false)
-            setProgress(0)
-        },
+        onError: () => message.error('Upload failed.'),
     })
 
-    const editMutation = useMutation({
-        mutationFn: async () => {
-            if (!user || !editFile || !editRecord) throw new Error('Missing data')
-            setUploading(true)
-            setProgress(0)
 
-            await deleteRecordingFromStorage(editRecord.storage_path)
-            const url = await uploadRecording(editFile, user.id, session?.access_token ?? '', setProgress)
 
-            if (!url) throw new Error('Upload failed')
 
-            const results = await analyzeMutation.mutateAsync(editFile).catch(() => editRecord.results)
 
-            const storagePath = `${user.id}/${url.split('/').pop()}`
-            await updateRecording(editRecord.id, {
-                file_name: editFile.name,
-                file_size: editFile.size,
+    const replaceMutation = useMutation({
+        mutationFn: async ({ record, file }: { record: any; file: File }) => {
+            await deleteRecordingFromStorage(record.storage_path)
+            const { storagePath } = await uploadAndStore(file)
+            await updateRecording(record.id, {
+                file_name: file.name,
+                file_size: file.size,
                 storage_path: storagePath,
                 updated_at: new Date().toISOString(),
-                results,
             })
         },
         onSuccess: () => {
-            message.success('Recording updated.')
+            message.success('Recording replaced.')
             queryClient.invalidateQueries({ queryKey: ['recordings'] })
-            setEditOpen(false)
-            setEditFile(null)
-            setEditRecord(null)
-            setUploading(false)
-            setProgress(0)
+            setReplaceOpen(false)
+            setReplaceFile(null)
+            setReplaceRecord(null)
         },
-        onError: () => {
-            message.error('Update failed.')
-            setUploading(false)
-            setProgress(0)
-        },
+        onError: () => message.error('Replace failed.'),
     })
+
+
+
+
 
     const deleteMutation = useMutation({
         mutationFn: (record: any) => Promise.all([
@@ -132,30 +109,45 @@ const RecordingsPage = () => {
             deleteRecording(record.id),
         ]),
         onSuccess: () => {
-            queryClient.invalidateQueries({ queryKey: ['recordings'] })
             message.success('Recording deleted.')
+            queryClient.invalidateQueries({ queryKey: ['recordings'] })
         },
         onError: () => message.error('Delete failed.'),
     })
 
-    const handleBeforeUpload = (file: File) => {
-        const isVideo = file.type.startsWith('video/')
-        if (!isVideo) { message.error('Only video files are allowed.'); return Upload.LIST_IGNORE }
-        const isUnder = file.size / 1024 / 1024 <= MAX_SIZE_MB
-        if (!isUnder) { message.error(`Video must be under ${MAX_SIZE_MB}MB.`); return Upload.LIST_IGNORE }
-        setPendingFile(file)
-        setConfirmOpen(true)
-        return false
+
+
+
+
+    const isValidVideo = (file: File) => {
+        if (!file.type.startsWith('video/')) { message.error('Only video files are allowed.'); return false }
+        if (file.size / 1024 / 1024 > MAX_SIZE_MB) { message.error(`Max size is ${MAX_SIZE_MB}MB.`); return false }
+        return true
     }
 
-    const handleEditBeforeUpload = (file: File) => {
-        const isVideo = file.type.startsWith('video/')
-        if (!isVideo) { message.error('Only video files are allowed.'); return Upload.LIST_IGNORE }
-        const isUnder = file.size / 1024 / 1024 <= MAX_SIZE_MB
-        if (!isUnder) { message.error(`Video must be under ${MAX_SIZE_MB}MB.`); return Upload.LIST_IGNORE }
-        setEditFile(file)
-        return false
-    }
+
+
+
+
+    const DraggerUI = ({ onFile }: { onFile: (f: File) => void }) => (
+        <Dragger
+            name="file"
+            multiple={false}
+            accept="video/*"
+            showUploadList={false}
+            beforeUpload={(file) => { if (!isValidVideo(file)) return Upload.LIST_IGNORE; onFile(file); return false }}
+            customRequest={({ onSuccess }: any) => onSuccess('ok')}
+            style={{ backgroundColor: '#fcfaff' }}
+        >
+            <p className="ant-upload-drag-icon flex justify-center">
+                <Image src={draggerIcon} alt="" className="w-12 -mb-2" />
+            </p>
+            <p className="ant-upload-text !text-sm !text-[#8c67dd]">
+                <span className="font-medium text-[#7f56d9]">Click to upload</span> or drag and drop
+            </p>
+            <p className="ant-upload-hint !text-xs !text-[#8c67dd]">MP4, MOV, AVI (max. {MAX_SIZE_MB}MB)</p>
+        </Dragger>
+    )
 
     return (
         <div className="flex flex-col h-screen overflow-hidden">
@@ -165,31 +157,12 @@ const RecordingsPage = () => {
 
             <div className="px-8 py-4 flex flex-col flex-1 overflow-hidden min-h-0 gap-6">
                 <div className="fd fd-2">
-                    <Dragger
-                        name="file"
-                        multiple={false}
-                        accept="video/*"
-                        showUploadList={false}
-                        beforeUpload={handleBeforeUpload}
-                        customRequest={({ onSuccess }: any) => onSuccess("ok")}
-                        className="!rounded-xl"
-                        style={{ backgroundColor: '#fcfaff' }}
-                    >
-                        <p className="ant-upload-drag-icon flex justify-center">
-                            <Image src={draggerIcon} alt="" className="w-12 -mb-2" />
-                        </p>
-                        <p className="ant-upload-text !text-sm !text-[#8c67dd]">
-                            <span className="!text-[#7f56d9] font-medium">Click to upload</span> or drag and drop
-                        </p>
-                        <p className="ant-upload-hint !text-xs !text-[#8c67dd]">
-                            MP4, MOV, AVI (max. {MAX_SIZE_MB}MB)
-                        </p>
-                    </Dragger>
+                    <DraggerUI onFile={(file) => { setPendingFile(file); setConfirmOpen(true) }} />
                 </div>
 
                 <AttachedFilesTable
                     data={paginated}
-                    total={recordingsArray.length}
+                    total={recordings.length}
                     page={page}
                     pageSize={PAGE_SIZE}
                     isLoading={isLoading}
@@ -199,7 +172,7 @@ const RecordingsPage = () => {
                     onSearch={(v) => { setSearch(v); setPage(1) }}
                     onFilter={(v) => { setFilter(v); setPage(1) }}
                     onView={(record) => { setDetailRecord(record); setDetailOpen(true) }}
-                    onEdit={(record) => { setEditRecord(record); setEditOpen(true) }}
+                    onEdit={(record) => { setReplaceRecord(record); setReplaceOpen(true) }}
                     onDelete={(record) => modal.confirm({
                         title: 'Delete this recording?',
                         content: 'This cannot be undone.',
@@ -219,77 +192,35 @@ const RecordingsPage = () => {
             <Modal
                 title="Confirm Upload"
                 open={confirmOpen}
-                onCancel={() => { if (!uploading) { setConfirmOpen(false); setPendingFile(null) } }}
+                onCancel={() => { if (!uploadMutation.isPending) { setConfirmOpen(false); setPendingFile(null) } }}
                 onOk={() => pendingFile && uploadMutation.mutate(pendingFile)}
                 okText="Upload"
-                confirmLoading={uploading}
-                closable={!uploading}
+                confirmLoading={uploadMutation.isPending}
+                closable={!uploadMutation.isPending}
                 okButtonProps={{ className: '!bg-[#7f56d9] !border-0' }}
             >
-                <p>Are you sure you want to upload <strong>{pendingFile?.name}</strong>?</p>
-                <p className="text-[#667085] text-sm mb-4">
+                <p>Upload <strong>{pendingFile?.name}</strong>?</p>
+                <p className="text-[#667085] text-sm">
                     Size: {pendingFile ? (pendingFile.size / 1024 / 1024).toFixed(2) : 0} MB
                 </p>
-                {uploading && (
-                    <div className="mt-2">
-                        <p className="text-[#7f56d9] text-sm mb-2">Uploading & analysing, please wait...</p>
-                        <Progress
-                            percent={progress}
-                            strokeColor="#7f56d9"
-                            railColor="#f4f0fd"
-                            showInfo={true}
-                            status={progress === 100 ? 'success' : 'active'}
-                        />
-                    </div>
-                )}
             </Modal>
 
             <Modal
                 title="Replace Recording"
-                open={editOpen}
-                onCancel={() => { if (!uploading) { setEditOpen(false); setEditFile(null); setEditRecord(null) } }}
-                onOk={() => editMutation.mutate()}
+                open={replaceOpen}
+                onCancel={() => { if (!replaceMutation.isPending) { setReplaceOpen(false); setReplaceFile(null); setReplaceRecord(null) } }}
+                onOk={() => replaceRecord && replaceFile && replaceMutation.mutate({ record: replaceRecord, file: replaceFile })}
                 okText="Replace"
-                confirmLoading={uploading}
-                closable={!uploading}
-                okButtonProps={{ className: '!bg-[#7f56d9] !border-0', disabled: !editFile }}
+                confirmLoading={replaceMutation.isPending}
+                closable={!replaceMutation.isPending}
+                okButtonProps={{ className: '!bg-[#7f56d9] !border-0', disabled: !replaceFile }}
             >
-                <p className="text-[#667085] text-sm mb-4">
-                    Current file: <strong>{editRecord?.file_name}</strong>
-                </p>
-                <Dragger
-                    name="file"
-                    multiple={false}
-                    accept="video/*"
-                    showUploadList={false}
-                    beforeUpload={handleEditBeforeUpload}
-                    customRequest={({ onSuccess }: any) => onSuccess("ok")}
-                    style={{ backgroundColor: '#fcfaff' }}
-                >
-                    <p className="ant-upload-drag-icon flex justify-center">
-                        <Image src={draggerIcon} alt="" className="w-12 -mb-2" />
-                    </p>
-                    <p className="ant-upload-text !text-sm !text-[#8c67dd]">
-                        <span className="text-[#7f56d9] font-medium">Click to upload</span> or drag and drop
-                    </p>
-                    <p className="ant-upload-hint !text-xs !text-[#8c67dd]">MP4, MOV, AVI (max. {MAX_SIZE_MB}MB)</p>
-                </Dragger>
-                {editFile && (
+                <p className="text-[#667085] text-sm mb-4">Current: <strong>{replaceRecord?.file_name}</strong></p>
+                <DraggerUI onFile={setReplaceFile} />
+                {replaceFile && (
                     <p className="text-green-600 text-sm mt-3">
-                        ✓ Ready: <strong>{editFile.name}</strong> ({(editFile.size / 1024 / 1024).toFixed(2)} MB)
+                        ✓ {replaceFile.name} ({(replaceFile.size / 1024 / 1024).toFixed(2)} MB)
                     </p>
-                )}
-                {uploading && (
-                    <div className="mt-4">
-                        <p className="text-[#7f56d9] text-sm mb-2">Uploading & analysing, please wait...</p>
-                        <Progress
-                            percent={progress}
-                            strokeColor="#7f56d9"
-                            railColor="#f4f0fd"
-                            showInfo={true}
-                            status={progress === 100 ? 'success' : 'active'}
-                        />
-                    </div>
                 )}
             </Modal>
         </div>

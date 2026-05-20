@@ -15,9 +15,12 @@ import CenteredSpin from '@/app/component/spins/CenteredSpin'
 import { getJobMembers } from '@/app/api/applications'
 import { useState } from 'react'
 import dayjs from 'dayjs'
+import { useRole } from '@/lib/useRole'
 
 const page = () => {
     const { user } = useAuth()
+    const { isAdmin} = useRole()
+    
     const router = useRouter()
     const queryClient = useQueryClient()
     const [activeTab, setActiveTab] = useState('all')
@@ -71,12 +74,12 @@ const page = () => {
                             Manage and publish job openings for your organization.
                         </p>
                     </div>
-
+                {isAdmin && (
                     <Link href={'/dashboard/jobs/new'}>
                         <Button className="fd fd-3 !w-[100px] !h-[38px] !bg-[#7f56d9] hover:!bg-[#6f4cc9] !text-white !border-0">
                             <Image src={plusIcon} alt='img' className='w-4 active:!border-[#7f56d9]' /> Add Job
                         </Button>
-                    </Link>
+                    </Link>)}
                 </div>
 
                 <Tabs
@@ -122,6 +125,7 @@ const page = () => {
                                                 </div>
                                                 <p className="!font-medium !text-[16px] !leading-6 !text-[#101828]">{job.job_name}</p>
                                             </div>
+                                            {isAdmin && (
                                             <div className="flex gap-1">
                                                 <button onClick={() => router.push(`/dashboard/jobs/${job.id}/edit`)}>
                                                     <Image src={editIcon} alt="edit" className="w-5 h-6 mt-0.5 cursor-pointer transition-transform duration-200 hover:scale-110" />
@@ -129,7 +133,7 @@ const page = () => {
                                                 <button onClick={() => deleteJobMutation.mutate(job.id)}>
                                                     <Image src={junkIcon} alt="delete" className="w-4 h-5 cursor-pointer transition-transform duration-200 hover:scale-110" />
                                                 </button>
-                                            </div>
+                                            </div>)}
                                         </div>
 
                                         <p className="mb-5 text-slate-500 line-clamp-2 !font-normal !text-[14px] !leading-5 !text-[#667085]">{job.description}</p>

@@ -1,9 +1,3 @@
-# backend/main.py
-# ─────────────────────────────────────────────────────────────────────────────
-# FastAPI server
-# POST /match   — upload resume file + job description → score + decision
-# POST /retrain — fine-tune the loaded model on labelled pairs
-# ─────────────────────────────────────────────────────────────────────────────
 
 import os
 import torch
@@ -27,13 +21,11 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# ── Config ────────────────────────────────────────────────────────────────────
 MODEL_PATH      = "models/matchnet.pt"
 MATCH_THRESHOLD = 0.54   # calibrated with COSINE_BLEND=0.6 on validation set
 device          = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 print(f"Device: {device}")
 
-# ── Load model ────────────────────────────────────────────────────────────────
 model = MatchNet(input_dim=INPUT_DIM)
 if os.path.exists(MODEL_PATH):
     try:
@@ -47,7 +39,6 @@ model.to(device)
 model.eval()
 
 
-# ── /match ────────────────────────────────────────────────────────────────────
 @app.post("/match")
 async def match_resume(file: UploadFile, job: str = Form(...)):
     """

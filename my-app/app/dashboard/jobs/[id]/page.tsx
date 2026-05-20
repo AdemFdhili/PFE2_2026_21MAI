@@ -218,12 +218,6 @@ const JobDetailPage = () => {
                 <div className="flex items-center gap-3 fd fd-2">
                     {isAdmin && (
                         <>
-                            <Button
-                                icon={<PlusOutlined />}
-                                className="!bg-[#7f56d9] !text-white !border-0 hover:!bg-[#6f4cc9]"
-                            >
-                                View Portfolio
-                            </Button>
                             <Dropdown
                                 menu={{ items: jobMenuItems }}
                                 trigger={['click']}
