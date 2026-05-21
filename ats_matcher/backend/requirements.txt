@@ -10,3 +10,5 @@ numpy
 pdfminer.six
 python-docx
 datasets
+pdfplumber
+docx2txt
