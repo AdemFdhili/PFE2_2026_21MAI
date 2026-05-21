@@ -1,10 +1,3 @@
-# backend/train_model.py
-# ─────────────────────────────────────────────────────────────────────────────
-# Trains MatchNet with soft label regression (MSELoss).
-#
-# Labels are ATS scores normalized to [0.05, 0.95] — the model learns
-# degree of match, not just yes/no.
-# ─────────────────────────────────────────────────────────────────────────────
 
 import os
 import torch
@@ -16,15 +9,14 @@ from sklearn.metrics import f1_score, mean_absolute_error
 
 from model import MatchNet, get_normalized_embedding, INPUT_DIM
 
-# ── Hyperparameters ───────────────────────────────────────────────────────────
 BATCH_SIZE    = 64
-EPOCHS        = 80        # more room to converge
+EPOCHS        = 80      
 LR            = 3e-4
-PATIENCE      = 15        # more patience — regression needs longer to stabilize
+PATIENCE      = 15       
 MIXUP_ALPHA   = 0.2
 GRAD_CLIP     = 1.0
 DROPOUT       = 0.2
-COSINE_WEIGHT = 0.30      # increased from 0.15 — pushes good/poor matches further apart
+COSINE_WEIGHT = 0.30      
 MODEL_PATH    = "models/matchnet.pt"
 TRAIN_CSV     = "../data/labeled_pairs.csv"
 VAL_CSV       = "../data/labeled_pairs_val.csv"
@@ -63,7 +55,6 @@ def cosine_aux_loss(r_emb, j_emb, soft_labels):
     return F.cosine_embedding_loss(r_emb, j_emb, targets, margin=0.2)
 
 
-# ── Load data ─────────────────────────────────────────────────────────────────
 train_df = pd.read_csv(TRAIN_CSV)
 val_df   = pd.read_csv(VAL_CSV)
 
@@ -75,7 +66,6 @@ print(f"Device : {device}")
 print(f"Train  : {len(train_df)} pairs  label avg={train_df['label'].mean():.3f}")
 print(f"Val    : {len(val_df)} pairs  label avg={val_df['label'].mean():.3f}\n")
 
-# ── Build embeddings ──────────────────────────────────────────────────────────
 print("Building train embeddings...")
 train_r = build_embeddings(train_df["resume_text"].tolist(), "train-resume").to(device)
 train_j = build_embeddings(train_df["job_text"].tolist(),    "train-job").to(device)
@@ -87,7 +77,6 @@ val_j   = build_embeddings(val_df["job_text"].tolist(),    "val-job").to(device)
 val_l   = torch.tensor(val_df["label"].values, dtype=torch.float32).unsqueeze(1).to(device)
 val_true_float = val_df["label"].values.astype(float)
 
-# ── Model setup ───────────────────────────────────────────────────────────────
 model     = MatchNet(input_dim=INPUT_DIM, dropout=DROPOUT).to(device)
 mse_loss  = nn.MSELoss()
 optimizer = torch.optim.AdamW(model.parameters(), lr=LR, weight_decay=1e-4)
@@ -98,7 +87,6 @@ print(f"\nMatchNet — {n_params:,} params")
 print(f"Loss: MSELoss + {COSINE_WEIGHT} * CosineEmbeddingLoss")
 print(f"Mixup α={MIXUP_ALPHA}  LR={LR}  Patience={PATIENCE}\n")
 
-# ── Training loop ─────────────────────────────────────────────────────────────
 best_val_loss, patience_counter = float("inf"), 0
 
 print(f"{'Ep':>4}  {'TrLoss':>8}  {'VaLoss':>8}  {'VaMAE':>7}  {'VaCorr':>7}  {'VaF1@.5':>8}")
@@ -154,7 +142,6 @@ for epoch in range(EPOCHS):
             print(f"\nEarly stopping at epoch {epoch+1}")
             break
 
-# ── Find best threshold ───────────────────────────────────────────────────────
 model.load_state_dict(torch.load(MODEL_PATH, map_location=device))
 model.eval()
 with torch.no_grad():

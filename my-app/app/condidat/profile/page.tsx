@@ -555,7 +555,6 @@ export default function CandidateProfileContent() {
               fdClass="fd fd-1"
             />
 
-            {/* Resume */}
             <div className="fd fd-2 flex items-start gap-6 py-6 px-8">
               <div className="w-[200px] shrink-0 pt-1">
                 <p className="font-medium text-[14px] text-[#344054]">Resume</p>
@@ -570,7 +569,6 @@ export default function CandidateProfileContent() {
             </div>
             <Divider className="!m-0 !border-gray-200" />
 
-            {/* Motivational letter */}
             <div className="fd fd-3 flex items-start gap-6 py-6 px-8">
               <div className="w-[200px] shrink-0 pt-1">
                 <p className="font-medium text-[14px] text-[#344054]">Motivational letter</p>
@@ -585,7 +583,6 @@ export default function CandidateProfileContent() {
             </div>
             <Divider className="!m-0 !border-gray-200" />
 
-            {/* Projects */}
             <div className="fd fd-4 flex items-start gap-6 py-6 px-8">
               <div className="w-[200px] shrink-0 pt-1">
                 <p className="font-medium text-[14px] text-[#344054]">Projects</p>

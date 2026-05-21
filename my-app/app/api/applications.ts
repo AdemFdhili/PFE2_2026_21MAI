@@ -138,6 +138,9 @@ export const updateApplicationStatus = async (
   return data
 }
 
+
+
+
 export const deleteApplication = async (applicationId: string) => {
   const { data: app } = await supabase
     .from('applications')
@@ -157,6 +160,8 @@ export const deleteApplication = async (applicationId: string) => {
   }
 }
 
+
+
 export const getPendingApplicationsCount = async (): Promise<number> => {
   const { count, error } = await supabase
     .from('applications')
@@ -166,6 +171,8 @@ export const getPendingApplicationsCount = async (): Promise<number> => {
   if (error) throw error
   return count ?? 0
 }
+
+
 
 export const getApplicationById = async (id: string) => {
   const { data, error } = await supabase

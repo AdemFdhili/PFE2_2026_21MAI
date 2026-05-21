@@ -1,18 +1,7 @@
-# backend/pdf_cleaner.py
-# ─────────────────────────────────────────────────────────────────────────────
-# Preprocessing for real PDF/DOCX resume text and job descriptions.
-#
-# Both functions call clean_text() from model.py — the SAME function used
-# during training. This guarantees train/inference consistency.
-#
-# Extra step for PDFs: remove private-use unicode (Wingdings bullets \uf0b7)
-# that pdfplumber emits — these don't appear in training data and add noise.
-# ─────────────────────────────────────────────────────────────────────────────
 
 import re
 from .model import clean_text, MAX_WORDS
 
-# Wingdings / Symbol font glyphs from pdfplumber — pure noise
 _PUA_RE = re.compile(r"[\uE000-\uF8FF]")
 
 

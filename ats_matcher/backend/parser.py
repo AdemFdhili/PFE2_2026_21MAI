@@ -1,5 +1,4 @@
-# backend/parser.py
-# Extracts plain text from PDF and DOCX resume files.
+
 
 import pdfplumber
 import docx2txt

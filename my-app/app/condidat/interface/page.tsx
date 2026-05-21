@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { useQuery } from '@tanstack/react-query'
 import {Button,Form,Input,Upload,Layout,Typography,Card,Row,Col,Space,Avatar,Tag,Divider, Flex,} from 'antd'
-import {SearchOutlined,CalendarOutlined,UploadOutlined,DownOutlined,LinkedinOutlined,TwitterOutlined,GithubOutlined,ArrowRightOutlined,} from '@ant-design/icons'
+import {UploadOutlined,LinkedinOutlined,TwitterOutlined,GithubOutlined,ArrowRightOutlined,} from '@ant-design/icons'
 import Logo from '../../assets/logopic.png'
 import interfacePic from '../../assets/interfacePic.png'
 import { getJobs } from '@/app/api/jobs'
@@ -87,7 +87,6 @@ export default function CandidateInterfacePage() {
 
             <Content>
 
-                {/* Hero */}
                 <section className="relative bg-[#FEF7FF] px-8 pt-20 pb-32 overflow-hidden isolate">
                     <div className="absolute w-96 h-96 -right-40 -top-40 bg-[rgba(209,188,255,0.2)] blur-[60px] rounded-full pointer-events-none z-0" />
                     <div className="relative z-[1] max-w-[1216px] mx-auto">
@@ -141,7 +140,6 @@ export default function CandidateInterfacePage() {
                     </div>
                 </section>
 
-                {/* Mission */}
                 <section id="mission" className="bg-[#F8F1FD] px-8 py-24">
                     <div className="max-w-[1216px] mx-auto">
                         <Row align="middle" gutter={48}>
@@ -187,7 +185,6 @@ export default function CandidateInterfacePage() {
                     </div>
                 </section>
 
-                {/* Benefits */}
                 <section id="benefits" className="bg-[#FEF7FF] py-24 px-8">
                     <div className="max-w-[1216px] mx-auto">
                         <Flex vertical align="center" gap={16} className="mb-16">
@@ -226,7 +223,6 @@ export default function CandidateInterfacePage() {
                     </div>
                 </section>
 
-                {/* Open Roles */}
                 <section id="roles" className="bg-white py-24 px-[192px]">
                     <div className="max-w-[896px] mx-auto">
                         <Flex justify="space-between" align="flex-end" className="mb-6">
@@ -340,7 +336,6 @@ export default function CandidateInterfacePage() {
                     </div>
                 </section>
 
-                {/* Testimonials */}
                 <section className="bg-[#F2EBF7] px-8 py-24">
                     <div className="max-w-[1216px] mx-auto">
                         <Row gutter={[32, 32]} align="top">
@@ -393,7 +388,6 @@ export default function CandidateInterfacePage() {
                     </div>
                 </section>
 
-                {/* Contact */}
                 <section id="contact" className="bg-[#FEF7FF] py-24 px-8">
                     <div className="max-w-[768px] mx-auto">
                         <Card

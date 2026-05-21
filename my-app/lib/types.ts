@@ -44,6 +44,4 @@ export type ApplicationUpdate = Database['public']['Tables']['applications']['Up
 export type Recording = Tables<'recordings'>
 export type RecordingInsert = TablesInsert<'recordings'>
 export type RecordingUpdate = TablesUpdate<'recordings'>
-export type Application = Tables<'applications'>
-export type ApplicationInsert = TablesInsert<'applications'>
-export type ApplicationUpdate = TablesUpdate<'applications'>
+

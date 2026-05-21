@@ -11,7 +11,6 @@ import Image from 'next/image'
 import draggerIcon from '@/app/assets/draggerIcon.jpg'
 import AttachedFilesTable from '@/app/component/tables/AttachedFilesTable'
 import RecordingDetailModal from '@/app/component/modal/Recordingdetailmodal'
-import { analyzeVideo } from '@/app/api/presence'
 
 
 const MAX_SIZE_MB = 150

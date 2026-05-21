@@ -1,4 +1,5 @@
 import { supabase } from "@/lib/supabase"
+import { RecordingInsert, RecordingUpdate } from "@/lib/types"
 
 export const getRecordings = async (search = '', filter = 'all') => {
     const [{ data: recordings, error: e1 }, { data: applications, error: e2 }] = await Promise.all([
@@ -30,14 +31,11 @@ export const getRecordings = async (search = '', filter = 'all') => {
     return merged
 }
 
-export const insertRecording = async (recording: {
-    user_id: string
-    file_name: string
-    file_size: number
-    storage_path: string
-    uploaded_by: string
-    results?: any
-}) => {
+
+
+
+
+export const insertRecording = async (recording: RecordingInsert) => {
     const { data, error } = await supabase
         .from("recordings")
         .insert(recording)
@@ -47,13 +45,12 @@ export const insertRecording = async (recording: {
     return data
 }
 
-export const updateRecording = async (id: string, recording: {
-    file_name: string
-    file_size: number
-    storage_path: string
-    updated_at: string
-    results?: any
-}) => {
+
+
+
+
+
+export const updateRecording = async (id: string, recording: RecordingUpdate) => {
     const { data, error } = await supabase
         .from("recordings")
         .update(recording)
@@ -63,6 +60,11 @@ export const updateRecording = async (id: string, recording: {
     if (error) throw error
     return data
 }
+
+
+
+
+
 
 export const deleteRecording = async (id: string) => {
     const { error } = await supabase

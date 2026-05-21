@@ -1,12 +1,3 @@
-# backend/model.py
-# ─────────────────────────────────────────────────────────────────────────────
-# Embedding model  : all-mpnet-base-v2  (768-dim)
-# Matching network : MatchNet
-#
-# Trained on 0xnbk/resume-ats-score-v1-en
-#   - ATS scores 0–100 → normalized to 0.0–1.0 soft labels
-#   - Clean real resume + job description pairs
-# ─────────────────────────────────────────────────────────────────────────────
 
 import os
 os.environ["TRANSFORMERS_OFFLINE"] = "1"
@@ -17,12 +8,10 @@ import torch.nn as nn
 import torch.nn.functional as F
 from sentence_transformers import SentenceTransformer
 
-# ── Embedding model ───────────────────────────────────────────────────────────
 MODEL_NAME      = "all-mpnet-base-v2"
 embedding_model = SentenceTransformer(MODEL_NAME)
 INPUT_DIM       = embedding_model.get_sentence_embedding_dimension()  # 768
 
-# ── Text cleaning ─────────────────────────────────────────────────────────────
 _URL_RE   = re.compile(r"https?://\S+|www\.\S+", re.IGNORECASE)
 _EMAIL_RE = re.compile(r"[\w.\-+]+@[\w.\-]+\.\w+", re.IGNORECASE)
 _PHONE_RE = re.compile(r"[\+\(]?\d[\d\s\.\-\(\)]{5,}\d")
@@ -55,7 +44,6 @@ def clean_text(text: str, max_words: int = MAX_WORDS) -> str:
     return text
 
 
-# ── Chunked + normalised embedding ───────────────────────────────────────────
 def get_normalized_embedding(text: str, chunk_size: int = 200) -> torch.Tensor:
     """
     Cleans text, splits into overlapping 50%-overlap chunks, encodes each,
@@ -85,7 +73,6 @@ def get_normalized_embedding(text: str, chunk_size: int = 200) -> torch.Tensor:
     return F.normalize(emb, p=2, dim=0)
 
 
-# ── Cross-Attention ───────────────────────────────────────────────────────────
 class CrossAttention(nn.Module):
     def __init__(self, dim: int, heads: int = 4, proj_dim: int = 256):
         super().__init__()
@@ -112,7 +99,6 @@ class CrossAttention(nn.Module):
         return self.norm(F.gelu(self.out(out)))
 
 
-# ── MatchNet ──────────────────────────────────────────────────────────────────
 class MatchNet(nn.Module):
     """
     Input : resume_emb (B, INPUT_DIM), job_emb (B, INPUT_DIM) — L2-normalised
@@ -164,18 +150,10 @@ class MatchNet(nn.Module):
         return self.fc3(h2)
 
 
-# ── Inference ─────────────────────────────────────────────────────────────────
-# Weight for blending MatchNet score with raw cosine similarity.
-# MatchNet learned general patterns from training data. For resumes/jobs
-# that differ stylistically from training data, cosine similarity is a
-# more reliable signal. Blending both gives the best of both worlds.
-COSINE_BLEND = 0.60   # tuned via tune_blend.py — best balance across 4 job types
 
-# Empirical cosine range for all-mpnet-base-v2 on resume/job pairs.
-# Unrelated fields score ~0.10, strong matches score ~0.75.
-# We map this range to [0, 1] so cosine contributes meaningfully.
-COSINE_LOW  = 0.10   # cosine at or below this → 0.0
-COSINE_HIGH = 0.75   # cosine at or above this → 1.0
+COSINE_BLEND = 0.60 
+COSINE_LOW  = 0.10   
+COSINE_HIGH = 0.75  
 
 def predict(model: nn.Module, resume_text: str, job_text: str, device="cpu") -> float:
     """
@@ -188,7 +166,6 @@ def predict(model: nn.Module, resume_text: str, job_text: str, device="cpu") -> 
     with torch.no_grad():
         matchnet_score = torch.sigmoid(model(resume_emb, job_emb)).item()
         cosine_raw     = F.cosine_similarity(resume_emb, job_emb).item()
-        # Normalize using empirical range — unrelated fields score near 0
         cosine_score   = (cosine_raw - COSINE_LOW) / (COSINE_HIGH - COSINE_LOW)
         cosine_score   = max(0.0, min(1.0, cosine_score))
     return (1 - COSINE_BLEND) * matchnet_score + COSINE_BLEND * cosine_score

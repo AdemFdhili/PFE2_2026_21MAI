@@ -1,13 +1,3 @@
-# backend/tune_blend.py
-# ─────────────────────────────────────────────────────────────────────────────
-# Tests different COSINE_BLEND values to find the best one.
-# Uses multiple resume profiles × job combinations so you can see how
-# each blend value performs across different scenarios.
-#
-# Usage:
-#   python tune_blend.py
-#   python tune_blend.py --pdf ../uploads/your_resume.pdf
-# ─────────────────────────────────────────────────────────────────────────────
 
 import sys
 import argparse
@@ -17,7 +7,6 @@ import torch.nn.functional as F
 from model       import MatchNet, get_normalized_embedding, INPUT_DIM, clean_text
 from pdf_cleaner import clean_pdf_text, clean_job_text
 
-# ── Load model ────────────────────────────────────────────────────────────────
 MODEL_PATH = "models/matchnet.pt"
 device     = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 model      = MatchNet(input_dim=INPUT_DIM)
@@ -42,8 +31,7 @@ def raw_scores(resume_text: str, job_text: str):
 def blend(matchnet, cosine_norm, alpha):
     return (1 - alpha) * matchnet + alpha * cosine_norm
 
-# ── Resume profiles ───────────────────────────────────────────────────────────
-# Each profile: (label, resume_text)
+
 RESUMES = [
     (
         "JS/React Engineer",
@@ -71,8 +59,7 @@ RESUMES = [
     ),
 ]
 
-# ── Job descriptions ──────────────────────────────────────────────────────────
-# Each job: (label, expected_best_resume, job_text)
+
 JOBS = [
     (
         "Full Stack JS Job",
@@ -103,7 +90,6 @@ JOBS = [
     ),
 ]
 
-# ── Parse optional PDF ────────────────────────────────────────────────────────
 parser = argparse.ArgumentParser()
 parser.add_argument("--pdf", default=None, help="Path to a real PDF resume to include")
 args = parser.parse_args()
@@ -121,10 +107,8 @@ if args.pdf:
     RESUMES.insert(0, (f"PDF: {pdf_name}", pdf_text))
     print(f"PDF resume loaded: {pdf_name} ({len(pdf_text.split())} words)\n")
 
-# ── Compute all raw scores ────────────────────────────────────────────────────
 print("Computing scores...")
-results = {}  # (resume_label, job_label) → (matchnet, cosine_raw, cosine_norm)
-
+results = {}  
 for r_label, r_text in RESUMES:
     for j_label, expected, j_text in JOBS:
         r_clean = clean_text(r_text)
@@ -132,7 +116,6 @@ for r_label, r_text in RESUMES:
         mn, cos_raw, cos_norm = raw_scores(r_clean, j_clean)
         results[(r_label, j_label)] = (mn, cos_raw, cos_norm, expected)
 
-# ── Try different blend values ────────────────────────────────────────────────
 BLEND_VALUES = [0.0, 0.2, 0.3, 0.4, 0.5, 0.6, 0.8, 1.0]
 
 print("\n" + "=" * 70)
@@ -149,7 +132,6 @@ for j_label, expected_best, _ in JOBS:
     print()
     print("  " + "-" * (25 + 9 * len(BLEND_VALUES)))
 
-    # Collect scores per blend to find winner
     blend_scores = {alpha: {} for alpha in BLEND_VALUES}
     for r_label, _ in RESUMES:
         mn, _, cos_norm, exp = results[(r_label, j_label)]
@@ -160,14 +142,12 @@ for j_label, expected_best, _ in JOBS:
         print(f"  {r_label:<25}", end="")
         for alpha in BLEND_VALUES:
             score = blend_scores[alpha][r_label]
-            # Check if this resume is the top scorer for this blend value
             is_top = (r_label == max(blend_scores[alpha], key=blend_scores[alpha].get))
             is_correct = (r_label == expected_best)
             marker = "✓" if (is_top and is_correct) else ("✗" if is_top else " ")
             print(f"  {score*100:5.1f}{marker} ", end="")
         print()
 
-# ── Summary: which blend value wins most scenarios ───────────────────────────
 print("\n" + "=" * 70)
 print("SUMMARY — correct top matches per blend value")
 print("=" * 70)
@@ -196,7 +176,6 @@ for alpha in BLEND_VALUES:
     print(f"  {mark:>5}", end="")
 print()
 
-# ── Recommendation ────────────────────────────────────────────────────────────
 best_alpha = max(correct_counts, key=correct_counts.get)
 print(f"\n  Best blend value: α = {best_alpha:.1f}  ({correct_counts[best_alpha]}/{total} correct)")
 print(f"\n  To apply: set COSINE_BLEND = {best_alpha:.1f} in model.py")

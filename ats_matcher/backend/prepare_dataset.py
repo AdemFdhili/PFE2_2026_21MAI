@@ -1,26 +1,3 @@
-# backend/prepare_dataset.py
-# ─────────────────────────────────────────────────────────────────────────────
-# Builds training data from 0xnbk/resume-ats-score-v1-en
-#
-# Dataset structure:
-#   text           : resume + job description concatenated (separator: "SEP")
-#   ats_score      : float 0–100  (GPT-4o scored)
-#   original_label : "Good Fit" | "Potential Fit" | "Poor Fit"
-#
-# What this script does:
-#   1. Splits "text" into resume_text and job_text on the "SEP" separator
-#   2. Normalizes ats_score (0–100) → soft label (0.05–0.95)
-#   3. Cleans both texts with clean_text() from model.py
-#   4. Splits into train (80%) / val (10%) / test (10%)
-#
-# Output:
-#   ../data/labeled_pairs.csv        ← train
-#   ../data/labeled_pairs_val.csv    ← val
-#   ../data/labeled_pairs_test.csv   ← test
-#
-# Usage:
-#   python prepare_dataset.py
-# ─────────────────────────────────────────────────────────────────────────────
 
 import os
 import sys
@@ -30,20 +7,17 @@ from sklearn.model_selection import train_test_split
 
 from model import clean_text
 
-# ── Config ────────────────────────────────────────────────────────────────────
 OUTPUT_DIR = "../data"
 TRAIN_CSV  = os.path.join(OUTPUT_DIR, "labeled_pairs.csv")
 VAL_CSV    = os.path.join(OUTPUT_DIR, "labeled_pairs_val.csv")
 TEST_CSV   = os.path.join(OUTPUT_DIR, "labeled_pairs_test.csv")
 os.makedirs(OUTPUT_DIR, exist_ok=True)
 
-# ATS score normalization: 0–100 → [0.05, 0.95]
-# We don't use 0.0 or 1.0 — soft labels prevent overconfidence
-SCORE_MIN   = 0.05
-SCORE_RANGE = 0.90   # 0.05 + (score/100) * 0.90
 
-# The dataset uses "SEP" as separator between resume and job description
-# It appears in the text as " SEP " or at the boundary
+SCORE_MIN   = 0.05
+SCORE_RANGE = 0.90   
+
+
 SEP_PATTERNS = [" SEP ", "\nSEP\n", " SEP\n", "\nSEP "]
 
 
@@ -56,7 +30,6 @@ def split_text(text: str):
         if sep in text:
             parts = text.split(sep, 1)
             return parts[0].strip(), parts[1].strip()
-    # Fallback: try splitting on bare "SEP" as a word boundary
     if "\nSEP" in text:
         parts = text.split("\nSEP", 1)
         return parts[0].strip(), parts[1].strip()
@@ -69,7 +42,6 @@ def normalize_score(raw_score: float) -> float:
     return SCORE_MIN + (raw_score / 100.0) * SCORE_RANGE
 
 
-# ── Load dataset ──────────────────────────────────────────────────────────────
 print("=" * 60)
 print("Loading 0xnbk/resume-ats-score-v1-en")
 print("=" * 60)
@@ -83,7 +55,6 @@ except Exception as e:
     print("After first download it will be cached and work offline.")
     sys.exit(1)
 
-# ── Process all splits ────────────────────────────────────────────────────────
 rows         = []
 skipped_sep  = 0
 skipped_empty = 0
@@ -127,7 +98,6 @@ if not rows:
     print("\nERROR: No usable pairs found. Check SEP separator in dataset.")
     sys.exit(1)
 
-# ── Stats ─────────────────────────────────────────────────────────────────────
 df = pd.DataFrame(rows)
 
 print(f"\nLabel distribution (original_label):")
@@ -144,8 +114,7 @@ for lo, hi in bins:
 print(f"\nSoft label stats:")
 print(f"  avg={df['label'].mean():.3f}  min={df['label'].min():.3f}  max={df['label'].max():.3f}")
 
-# ── Train / Val / Test split ──────────────────────────────────────────────────
-# Stratify by binned label to keep distribution balanced across splits
+
 df["_strata"] = pd.cut(
     df["label"],
     bins=[0.0, 0.40, 0.70, 1.01],
@@ -161,7 +130,6 @@ train_df, temp_df = train_test_split(
     df, test_size=0.20, random_state=42, stratify=df["_strata"]
 )
 
-# Fallback to unstratified if any stratum has < 2 members in temp_df
 strata_counts = temp_df["_strata"].value_counts()
 can_stratify  = (strata_counts >= 2).all()
 if not can_stratify:
@@ -172,12 +140,10 @@ val_df, test_df = train_test_split(
     stratify=temp_df["_strata"] if can_stratify else None,
 )
 
-# Drop helper columns before saving
 drop_cols = ["_strata", "original_label", "raw_ats_score"]
 for d in [train_df, val_df, test_df]:
     d.drop(columns=drop_cols, inplace=True, errors="ignore")
 
-# ── Save ──────────────────────────────────────────────────────────────────────
 train_df.to_csv(TRAIN_CSV, index=False)
 val_df.to_csv(VAL_CSV,     index=False)
 test_df.to_csv(TEST_CSV,   index=False)

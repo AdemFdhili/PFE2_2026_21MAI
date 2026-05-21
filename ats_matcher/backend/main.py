@@ -22,7 +22,7 @@ app.add_middleware(
 )
 
 MODEL_PATH      = "models/matchnet.pt"
-MATCH_THRESHOLD = 0.54   # calibrated with COSINE_BLEND=0.6 on validation set
+MATCH_THRESHOLD = 0.54 
 device          = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 print(f"Device: {device}")
 
@@ -65,11 +65,10 @@ async def match_resume(file: UploadFile, job: str = Form(...)):
     }
 
 
-# ── /retrain ──────────────────────────────────────────────────────────────────
 class TrainData(BaseModel):
     resume:    str
     job:       str
-    ats_score: float   # 0–100, same scale as training data
+    ats_score: float  
 
 
 @app.post("/retrain")
@@ -85,7 +84,6 @@ async def retrain(
     if not data:
         return {"error": "No training data provided."}
 
-    # Normalize 0–100 → [0.05, 0.95] same as prepare_dataset.py
     def normalize(s):
         return 0.05 + (max(0.0, min(100.0, float(s))) / 100.0) * 0.90
 

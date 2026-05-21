@@ -1,7 +1,3 @@
-# backend/test_model.py
-# ─────────────────────────────────────────────────────────────────────────────
-# Evaluates the saved MatchNet on the held-out test set.
-# ─────────────────────────────────────────────────────────────────────────────
 
 import torch
 import pandas as pd
@@ -28,7 +24,6 @@ n_good = int((df["label"] >= 0.5).sum())
 n_poor = int((df["label"] <  0.5).sum())
 print(f"Test set: {len(df)} pairs  |  {n_good} good match  |  {n_poor} poor match\n")
 
-# ── Inference ─────────────────────────────────────────────────────────────────
 all_scores = []
 all_labels = [1 if l >= 0.5 else 0 for l in df["label"].tolist()]
 all_labels_float = df["label"].values.astype(float)
@@ -44,7 +39,6 @@ for i, row in df.iterrows():
 
 print("\n")
 
-# ── Find best threshold ───────────────────────────────────────────────────────
 thresholds = np.arange(0.20, 0.71, 0.01)
 f1_scores  = [
     f1_score(all_labels, [1 if s >= t else 0 for s in all_scores], zero_division=0)
@@ -55,7 +49,6 @@ THRESHOLD  = thresholds[best_idx]
 best_f1    = f1_scores[best_idx]
 print(f"Best threshold: {THRESHOLD:.2f}  →  F1 = {best_f1*100:.2f}%\n")
 
-# ── Metrics ───────────────────────────────────────────────────────────────────
 preds  = [1 if s >= THRESHOLD else 0 for s in all_scores]
 labels = all_labels
 
